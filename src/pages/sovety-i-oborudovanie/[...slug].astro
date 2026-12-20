@@ -5,6 +5,7 @@ import Code from '@/components/mdx/Code'
 import ShareButtons from '@/components/ShareButtons'
 import TableOfContents from '@/components/TableOfContents'
 import SButton from '@/components/mdx/SButton'
+import PartnerLink from '../../components/PartnerLink.astro'
 import Carousel from '@/components/Carousel'
 
 export async function getStaticPaths() {
@@ -54,7 +55,7 @@ const { Content, headings } = await sovet.render()
 
 	<article class='max-w-full w-full'>
 		<div class='prose prose-lg md:prose-xl dark:prose-invert mb-12 max-w-none'>
-			<Content components={{ pre: Code, SButton, Carousel }} />
+			<Content components={{ pre: Code, SButton, Carousel, PartnerLink }} />
 		</div>
 
 		<div class='my-12'>

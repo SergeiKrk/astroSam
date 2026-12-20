@@ -6,12 +6,14 @@ import ArrowUp from '@/components/icons/ArrowUp'
 const {
 	id,
 	data: { title, h1, description, pubDate, heroImage, category },
-	slug
+	slug,
+	collection = 'blog'
 } = Astro.props
+const href = (collection === 'sovety' ? '/sovety-i-oborudovanie/' : '/post/') + slug + '/'
 ---
 
 <article class='grid grid-rows-[300px_auto] md:grid-rows-[300px_220px] min-h-full group'>
-	<a class='relative overflow-hidden' href={`/post/${slug}/`}>
+	<a class='relative overflow-hidden' href={href}>
 			<Image
 				src={heroImage}
 				width={600}
@@ -25,7 +27,7 @@ const {
 		/>
 	</a>
 
-	<a href={`/post/${slug}/`} class='md:gap-0 py-6 px-3'>
+	<a href={href} class='md:gap-0 py-6 px-3'>
 		<div class='flex flex-col gap-2'>
 			<div class='text-2xl font-semibold -tracking-wider'>
 				{h1}

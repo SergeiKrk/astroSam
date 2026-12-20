@@ -13,8 +13,10 @@ export const getPosts = async (max?: number) => {
 		.slice(0, max)
 }
 
+const getAdvice = async () => (await getCollection('sovety')).filter(post => !post.data.draft && post.data.status)
+
 export const getTags = async () => {
-	const posts = await getCollection('blog')
+	const posts = [...await getCollection('blog'), ...await getAdvice()]
 	const tags = new Set()
 	posts.forEach((post) => {
 		post.data.tags.forEach((tag) => {
@@ -26,7 +28,7 @@ export const getTags = async () => {
 }
 
 export const getPostByTag = async (tag: string) => {
-	const posts = await getPosts()
+	const posts = [...await getPosts(), ...await getAdvice()]
 	const lowercaseTag = tag.toLowerCase()
 	return posts.filter((post) => {
 		return post.data.tags.some((postTag) => postTag.toLowerCase() === lowercaseTag)

@@ -8,7 +8,9 @@ import { join, extname, relative, dirname } from 'path'
 import { load } from 'cheerio'
 
 const DIST = join(process.cwd(), 'dist')
-const PUBLIC = join(process.cwd(), 'public')
+const SITE = 'https://samogoncalc.ru'
+const PUBLISHED_URLS = join(process.cwd(), 'tests', 'published-urls.json')
+const toUrlPath = path => path.split('\\').join('/')
 const MAX_HTML_KB = 200  // макс. размер HTML (главная с 12 калькуляторами ~165KB)
 const MAX_TOTAL_KB = 1500 // макс. общий размер страницы
 
@@ -44,7 +46,7 @@ function formatBytes(bytes) {
 function validatePage(filePath) {
   const html = readFileSync(filePath, 'utf-8')
   const $ = load(html)
-  const relPath = relative(DIST, filePath)
+  const relPath = toUrlPath(relative(DIST, filePath))
   pagesChecked++
 
   const pageErrors = []
@@ -112,28 +114,47 @@ function validatePage(filePath) {
 
 // ========== Проверка ссылок ==========
 
+function localTargetExists(url) {
+  let path
+  try {
+    path = decodeURIComponent(url.pathname)
+  } catch {
+    return false
+  }
+  const file = join(DIST, path.replace(/^\/+/, ''))
+  return [file, join(file, 'index.html')].some(candidate =>
+    existsSync(candidate) && statSync(candidate).isFile())
+}
+
+function validatePublishedUrls() {
+  const requiredUrls = JSON.parse(readFileSync(PUBLISHED_URLS, 'utf-8'))
+  const sitemap = getAllFiles(DIST, '.xml')
+    .filter(path => /^sitemap-\d+\.xml$/.test(toUrlPath(path).split('/').pop()))
+    .flatMap(path => [...readFileSync(path, 'utf-8').matchAll(/<loc>(.*?)<\/loc>/g)].map(match => match[1]))
+  const published = new Set(sitemap.map(url => decodeURIComponent(new URL(url).pathname)))
+  const missing = requiredUrls.filter(url => !localTargetExists(new URL(url)) || !published.has(decodeURIComponent(new URL(url).pathname)))
+  missing.forEach(url => console.log('  ❌ Потерян опубликованный URL: ' + url))
+  errors += missing.length
+  console.log('  Сохранено опубликованных URL: ' + (requiredUrls.length - missing.length) + '/' + requiredUrls.length)
+}
+
 function validateLinks(allPages) {
   console.log('\n🔗 Проверка внутренних ссылок...')
 
-  const distFiles = new Set()
-  for (const f of getAllFiles(DIST, '')) {
-    const rel = relative(DIST, f)
-    distFiles.add('/' + rel)
-    distFiles.add('/' + rel.replace('/index.html', '/'))
-  }
-
   for (const { $, relPath } of allPages) {
+    const pageUrl = new URL('/' + relPath.replace(/index\.html$/, ''), SITE)
     $('a[href]').each((_, el) => {
       const href = $(el).attr('href')
-      if (!href || href.startsWith('http') || href.startsWith('#') || href.startsWith('mailto:')
-          || href.startsWith('tel:') || href.startsWith('viber:') || href.startsWith('whatsapp:')) return
-
-      let target = href.split('?')[0].split('#')[0]
-      if (!target.endsWith('/') && !target.includes('.')) target += '/'
-
-      if (!distFiles.has(target) && !distFiles.has(target + 'index.html')) {
+      if (!href || href.startsWith('#')) return
+      let url
+      try {
+        url = new URL(href, pageUrl)
+      } catch {
         brokenLinks.push({ from: relPath, to: href })
+        return
       }
+      if (!['http:', 'https:'].includes(url.protocol) || url.hostname !== new URL(SITE).hostname) return
+      if (!localTargetExists(url)) brokenLinks.push({ from: relPath, to: href })
     })
   }
 
@@ -163,7 +184,7 @@ function validateSizes() {
   if (largePages.length > 0) {
     console.log(`  ⚠️  ${largePages.length} страниц с большим HTML:`)
     largePages.forEach(p => console.log(`     ${p.path}: ${formatBytes(p.size)}`))
-    warnings += largePages.length
+    // Размеры уже учтены в предупреждениях при проверке страниц.
   }
 }
 
@@ -199,11 +220,14 @@ console.log(`📂 ${DIST}\n`)
 
 const allPages = []
 for (const file of getAllFiles(DIST, '.html')) {
-  if (file.includes('pagefind') || file.includes('googled')) continue // skip tooling files
+  const relPath = toUrlPath(relative(DIST, file))
+  if (relPath.startsWith('pagefind/') || relPath.startsWith('admin/') || /^googled[a-f0-9]+\.html$/.test(relPath)) continue // служебные страницы
   const result = validatePage(file)
   if (result) allPages.push(result)
 }
 
 validateLinks(allPages)
+validatePublishedUrls()
 validateSizes()
 summary()
+

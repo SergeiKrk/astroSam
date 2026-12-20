@@ -4,7 +4,7 @@ import PostCard from '@/components/PostCard'
 import { cn } from '@/utils'
 
 type Props = {
-	posts: CollectionEntry<'blog'>[]
+	posts: (CollectionEntry<'blog'> | CollectionEntry<'sovety'>)[]
 	FirstBig?: boolean
 	maxVisible?: number
 	containerId?: string
@@ -32,6 +32,7 @@ const { posts, FirstBig = false, maxVisible, containerId } = Astro.props
 							id={post.id}
 							data={post.data}
 							slug={post.slug}
+							collection={post.collection}
 							readTime={remarkPluginFrontmatter.minutesRead}
 						/>
 					)}

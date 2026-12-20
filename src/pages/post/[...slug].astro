@@ -1,5 +1,5 @@
 ---
-import { type CollectionEntry, getCollection } from 'astro:content'
+import type { CollectionEntry } from 'astro:content'
 import RecPost from '@/layouts/RecPost'
 import Code from '@/components/mdx/Code'
 import ListRelatedPosts from '@/components/ListRelatedPosts'
@@ -11,7 +11,7 @@ import Carousel from '@/components/Carousel'
 import Disqus from '@/components/Disqus'
 import { disqusConfig } from '@/data/disqus.config'
 
-const posts = await getCollection('blog')
+const posts = await getPosts()
 export async function getStaticPaths() {
 	const posts = await getPosts()
 
@@ -108,3 +108,4 @@ const disqusEnabled = disqusConfig.enabled
 
 	{disqusEnabled && <Disqus />}
 </RecPost>
+

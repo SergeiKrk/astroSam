@@ -3,6 +3,7 @@ import { Image } from 'astro:assets'
 import SamogonCalcLogo from '../assets/images/kalkulyator-samogonshchika.png'
 import HeaderLink from '@/components/HeaderLink'
 import Telegram from './icons/Telegram.astro'
+import { owner } from '../data/legal'
 const today = new Date()
 ---
 
@@ -24,15 +25,50 @@ const today = new Date()
 			</div>
 			<div class='pt-6 py-6 max-h-64 md:text-xl self-center leading-normal'>
 				<div class='uppercase text-2xl font-bold my-4'>Контакты</div>
-				<p>Подписывайтесь на наш канал</p>
-				<p><a href='tg://resolve?domain=samogonco'>"Самогон и самогонщики"</a></p>
+				<p>Канал проекта</p>
+				<p><a href='https://t.me/samogonco'>"Самогон и самогонщики"</a></p>
 				<p class='content text-text'>
-					Разработано 🚀 <a href='https://kryukovs.ru'>kryukovs.ru</a>
+					Автор проекта — <a href='https://kryukovs.ru'>Сергей Крюков</a>
 				</p>
 			</div>
 		</div>
 	</div>
+  <div class="bg-slate-800 text-white px-6 py-4 text-sm">
+    <p><strong>18+</strong> · Употребление алкоголя вредит здоровью. Расчёты предназначены для личного использования.</p>
+    <p>{owner.name}, {owner.status}, г. {owner.city}. {owner.correspondenceAddress && <span>{owner.correspondenceAddress}. </span>}<a class="underline" href={'mailto:' + owner.email}>{owner.email}</a></p>
+    <p><a class="underline" href="/privacy/">Политика обработки персональных данных</a> · <button class="underline" type="button" data-analytics-action="settings">Настройки аналитики</button></p>
+  </div>
 </footer>
+<div
+  id="analytics-consent"
+  hidden
+  role="region"
+  aria-labelledby="analytics-consent-title"
+  class="fixed z-50 bottom-3 right-3 left-3 sm:left-auto sm:w-[340px] rounded-xl border border-stone-200 dark:border-slate-600 border-t-[3px] border-t-[#1ABC9C] bg-white dark:bg-slate-800 text-stone-900 dark:text-white px-4 py-3.5 shadow-[0_8px_32px_rgba(15,23,42,0.16)]"
+>
+  <div id="analytics-consent-title" class="text-[15px] leading-5 font-bold mb-1">
+    Помогите улучшить калькуляторы
+  </div>
+  <p class="text-[13px] leading-[1.45] text-stone-600 dark:text-slate-300">
+    Яндекс Метрика использует cookie для статистики посещений. Это помогает сделать сайт удобнее.
+    <a class="font-medium underline underline-offset-2" href="/privacy/">Подробнее</a>
+  </p>
+  <div class="mt-3 flex flex-wrap items-center gap-2">
+    <button
+      class="flex-[1.35] min-w-[128px] rounded-lg bg-[#00614B] hover:bg-[#004E3C] text-white text-sm font-semibold py-2.5 px-3 focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#00614B]"
+      type="button"
+      data-analytics-action="yes"
+      aria-label="Разрешить Яндекс Метрику"
+    >Разрешить</button>
+    <button
+      class="flex-1 min-w-[106px] rounded-lg border border-stone-300 dark:border-slate-500 text-stone-700 dark:text-slate-200 hover:bg-stone-100 dark:hover:bg-slate-700 text-sm font-medium py-2.5 px-3 focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#00614B]"
+      type="button"
+      data-analytics-action="no"
+      aria-label="Отказаться от аналитики"
+    >Без аналитики</button>
+  </div>
+</div>
 <div class='bg-slate-800 text-center text-white py-6 text-xs md:text-sm'>
 	SamogonCalc.ru &copy; 2021-{today.getFullYear()}
 </div>
+

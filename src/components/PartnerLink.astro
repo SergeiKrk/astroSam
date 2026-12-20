@@ -1,0 +1,6 @@
+---
+import { findAd } from '../data/advertising'
+const { sourceUrl, class: className = '' } = Astro.props
+const ad = findAd(Astro.url.pathname, sourceUrl)
+---
+{ad && <span class="inline-block"><small class="block text-xs">Реклама · {ad.advertiser}</small><a href={ad.url} class={className} rel="nofollow sponsored noopener noreferrer" target="_blank"><slot /></a></span>}
