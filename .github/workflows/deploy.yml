@@ -1,0 +1,97 @@
+name: Build and deploy samogoncalc.ru
+
+on:
+  push:
+    branches: [master]
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: samogoncalc-production
+  cancel-in-progress: false
+
+jobs:
+  build:
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    steps:
+      - name: Check production source
+        run: |
+          test "$GITHUB_REF" = refs/heads/master
+          [[ "$GITHUB_SHA" =~ ^[0-9a-f]{40}$ ]]
+
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+
+      - uses: actions/setup-node@949feb2413d6458794dcd2491c4babbbce0c15c1 # v7.1.0
+        with:
+          node-version: 24.14.1
+
+      - name: Install dependencies
+        run: npm ci --ignore-scripts --no-audit --no-fund
+
+      - name: Build and validate site
+        run: |
+          npm test
+          test -f dist/pagefind/pagefind.js
+          test -f dist/sitemap-0.xml
+          rm -rf dist/.htaccess dist/.nvmrc dist/admin
+
+      - uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4
+        with:
+          name: samogoncalc-dist
+          path: dist/
+          if-no-files-found: error
+          retention-days: 1
+
+  deploy:
+    needs: build
+    runs-on: ubuntu-latest
+    environment: production
+    timeout-minutes: 10
+    steps:
+      - name: Check production source
+        run: |
+          test "$GITHUB_REF" = refs/heads/master
+          [[ "$GITHUB_SHA" =~ ^[0-9a-f]{40}$ ]]
+
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+
+      - uses: actions/download-artifact@d3f86a106a0bac45b974a628896c90dbdf5c8093 # v4
+        with:
+          name: samogoncalc-dist
+          path: dist
+
+      - name: Configure deployment key
+        env:
+          DEPLOY_KEY: ${{ secrets.ANN2_DEPLOY_SSH_KEY }}
+        run: |
+          umask 077
+          test -n "$DEPLOY_KEY"
+          install -d -m 700 "$RUNNER_TEMP/ann2-ssh"
+          printf '%s\n' "$DEPLOY_KEY" > "$RUNNER_TEMP/ann2-ssh/deploy_key"
+          chmod 600 "$RUNNER_TEMP/ann2-ssh/deploy_key"
+
+      - name: Upload site
+        env:
+          GH_TOKEN: ${{ github.token }}
+        shell: bash
+        run: |
+          set -euo pipefail
+          branch_sha=$(gh api "repos/$GITHUB_REPOSITORY/git/ref/heads/master" --jq .object.sha)
+          test "$branch_sha" = "$GITHUB_SHA"
+          {
+            printf '%s\n' "$GITHUB_SHA"
+            tar --format=gnu -C dist -cf - .
+          } | ssh -T -p 22 -i "$RUNNER_TEMP/ann2-ssh/deploy_key" \
+            -o BatchMode=yes \
+            -o IdentitiesOnly=yes \
+            -o StrictHostKeyChecking=yes \
+            -o GlobalKnownHostsFile=/dev/null \
+            -o UserKnownHostsFile="$GITHUB_WORKSPACE/.github/ann2_known_hosts" \
+            samogoncalc-ci@62.109.10.75
