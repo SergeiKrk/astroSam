@@ -1,15 +1,14 @@
 <script is:inline>
   if (!window.samogonAnalyticsInitialized) {
     window.samogonAnalyticsInitialized = true
-    const key = 'samogoncalc-analytics-v1'
-    const allowed = () => { try { return localStorage.getItem(key) === 'yes' } catch { return false } }
+    const key = 'samogoncalc-cookie-notice-v1'
     const choice = () => { try { return localStorage.getItem(key) } catch { return null } }
     function syncBanner() {
       const banner = document.getElementById('analytics-consent')
       if (banner) banner.hidden = choice() !== null
     }
     function startAnalytics() {
-      if (!allowed() || window.samogonMetrikaLoaded) return
+      if (window.samogonMetrikaLoaded) return
       window.samogonMetrikaLoaded = true
       window.ym = window.ym || function () { (window.ym.a = window.ym.a || []).push(arguments) }
       window.ym.l = Date.now()
@@ -25,25 +24,19 @@
         document.getElementById('analytics-consent').hidden = false
         return
       }
-      if (action === 'yes' || action === 'no') {
-        try { localStorage.setItem(key, action) } catch { return }
-        if (action === 'no') {
-          for (const cookie of document.cookie.split(';')) {
-            const name = cookie.split('=')[0].trim()
-            if (name.startsWith('_ym')) {
-              document.cookie = name + '=; Max-Age=0; Path=/'
-              document.cookie = name + '=; Max-Age=0; Path=/; Domain=.samogoncalc.ru'
-            }
-          }
-        }
-        location.reload()
+      if (action === 'dismiss') {
+        try { localStorage.setItem(key, 'seen') } catch {}
+        const banner = document.getElementById('analytics-consent')
+        if (banner) banner.hidden = true
+        return
       }
       const link = event.target.closest('a[href*="market.yandex.ru"]')
-      if (link && allowed() && window.samogonMetrikaLoaded) {
+      if (link && window.samogonMetrikaLoaded) {
         window.ym(87466855, 'reachGoal', 'partner-link')
       }
     })
-    document.addEventListener('astro:page-load', () => { syncBanner(); startAnalytics() })
-    window.addEventListener('DOMContentLoaded', () => { syncBanner(); startAnalytics() })
+    startAnalytics()
+    document.addEventListener('astro:page-load', syncBanner)
+    window.addEventListener('DOMContentLoaded', syncBanner)
   }
 </script>
